@@ -45,6 +45,7 @@ nav button.on{color:var(--orange);background:#5a4130}
 .done .chk{background:var(--green);box-shadow:inset -3px -3px 0 var(--gdark)}
 .done .chk::after{content:"";position:absolute;left:6px;top:2px;width:6px;height:12px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}
 .done .name{text-decoration:line-through;color:var(--dim)}
+.xp.z{background:#c9b99a;text-shadow:none;color:var(--ink)}
 .pop{animation:pop .35s steps(5)}
 @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.5)}100%{transform:scale(1)}}
 .rowfade{animation:fade .35s steps(5) forwards}
@@ -238,7 +239,7 @@ const icon = (n, px, pal) => spr(ICONS[n], pal || {o:"currentColor"}, px, 8, 8);
 
 /* ================= data (saved on this phone only) ================= */
 const KEY = "pixelquests.v2";
-const XP = {S:10, M:20, L:40};
+const XP = {Z:0, S:10, M:20, L:40};
 const DAYN = ["S","M","T","W","T","F","S"];
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
 function fresh() { const s = {v:2, tasks:[], log:[], notes:[], museum:[], dig:null, settings:{sound:true}}; s.dig = rollDig(s); return s; }
@@ -292,20 +293,22 @@ const doneEntry = (t, date) => S.log.find(l => l.taskId === t.id && l.date === d
 const isDoneOnce = t => S.log.some(l => l.taskId === t.id);
 function dueOn(t, date) {                       // does this task appear on this date?
   if (t.repeat === "once") return t.due === date && !isDoneOnce(t);
+  if (t.until && date > t.until) return false;      // "every day until X"
   if (t.repeat === "daily") return true;
   return (t.days || []).includes(dow(date));
 }
 const overdue = () => S.tasks.filter(t => t.repeat === "once" && !isDoneOnce(t) && t.due < today()).sort((a,b) => a.due < b.due ? -1 : 1);
 function streak() {
-  const dates = new Set(S.log.map(l => l.date));
+  const dates = new Set(S.log.filter(l => l.xp > 0).map(l => l.date));
   let d = today(), n = 0;
   if (!dates.has(d)) d = addDays(d, -1);
   while (dates.has(d)) { n++; d = addDays(d, -1); }
   return n;
 }
 function complete(t) {
-  const crit = Math.random() < 0.1;                      // 1 in 10 completions earn double XP
-  const xp = XP[t.size || "M"] * (crit ? 2 : 1);
+  const base = XP[t.size || "M"];
+  const crit = base > 0 && Math.random() < 0.1;          // 1 in 10 completions earn double XP
+  const xp = base * (crit ? 2 : 1);
   S.log.push({id: uid(), ts: Date.now(), date: today(), taskId: t.id, name: t.name, xp, crit});
   if (S.dig) S.dig.xp += xp;
   save();
@@ -400,13 +403,13 @@ function taskRow(t, opts) {
   const e = isDone ? doneEntry(t, d) : null;
   const rep = t.repeat === "once" ? "" : (t.repeat === "daily" ? "↻ Every day" : "↻ " + (t.days||[]).map(x => ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][x]).join(", "));
   let sub = "";
-  if (isDone) sub = `+${e.xp} XP${e.crit ? " · LUCKY x2!" : ""}`;
+  if (isDone) sub = e.xp ? `+${e.xp} XP${e.crit ? " · LUCKY x2!" : ""}` : "Done";
   else if (opts.od) sub = `<span class="r">${nice(t.due)}</span>`;
   else sub = rep;
   return `<div class="row ${isDone?"done":""}" data-row="${t.id}">
     <button class="chk ${opts.off?"off":""}" data-act="${opts.off?"edit":(isDone?"undo":"check")}" data-id="${t.id}"></button>
     <div class="grow" data-act="edit" data-id="${t.id}"><div class="name">${esc(t.name)}</div>${sub?`<div class="sub">${sub}</div>`:""}</div>
-    <div class="xp">${XP[t.size||"M"]} XP</div></div>`;
+    ${XP[t.size||"M"] ? `<div class="xp">${XP[t.size||"M"]} XP</div>` : `<div class="xp z">NO XP</div>`}</div>`;
 }
 
 function digCard() {
@@ -482,23 +485,27 @@ function taskSheet(t, date) {
   const isNew = !t, t0 = today();
   if (t) {
     let when = t.repeat === "daily" ? "daily" : t.repeat === "weekly" ? "days" : (t.due === t0 ? "today" : t.due === addDays(t0,1) ? "tomorrow" : "date");
-    draft = {id:t.id, name:t.name, size:t.size||"M", when, date:t.due||addDays(t0,1), days:(t.days||[1,2,3,4,5]).slice()};
-  } else draft = {name:"", size:"M", when: date ? (date === addDays(t0,1) ? "tomorrow" : "date") : "today", date: date || addDays(t0,1), days:[1,2,3,4,5]};
+    draft = {id:t.id, name:t.name, size:t.size||"M", when, date:t.due||addDays(t0,1), days:(t.days||[1,2,3,4,5]).slice(), until:t.until||""};
+  } else draft = {name:"", size:"M", when: date ? (date === addDays(t0,1) ? "tomorrow" : "date") : "today", date: date || addDays(t0,1), days:[1,2,3,4,5], until:""};
   const m = modal(`<h3>${isNew?"NEW TASK":"EDIT TASK"}</h3>
     <label>WHAT TO DO</label><input id="f-name" maxlength="80" placeholder="e.g. Study 1 hour" value="${esc(draft.name)}" autocomplete="off">
+    <div class="sub" id="f-hint" style="margin-top:6px"></div>
     <label>HOW BIG? (XP YOU EARN)</label>
-    <div class="seg" id="f-size"><button data-size="S">SMALL 10</button><button data-size="M">MEDIUM 20</button><button data-size="L">BIG 40</button></div>
+    <div class="seg" id="f-size"><button data-size="Z">NO XP</button><button data-size="S">SMALL 10</button><button data-size="M">MEDIUM 20</button><button data-size="L">BIG 40</button></div>
     <button class="pill" id="f-whenbtn" data-act="togglewhen" style="margin-top:14px"></button>
     <div id="f-whenbox" style="display:none">
     <div class="seg" id="f-when"><button data-when="today">TODAY</button><button data-when="tomorrow">TOMORROW</button><button data-when="date">PICK DATE</button><button data-when="daily">EVERY DAY</button><button data-when="days">SOME DAYS</button></div>
     <input type="date" id="f-date" style="margin-top:8px">
+    <div id="f-untilwrap"><label>REPEAT UNTIL (OPTIONAL)</label><div class="step" style="display:flex;gap:8px"><input type="date" id="f-until"><button class="btn alt" style="margin:0" data-act="clearuntil">CLEAR</button></div></div>
     <div class="days" id="f-days">${DAYN.map((n,i)=>`<button data-day="${i}">${n}</button>`).join("")}</div>
     </div>
     <div style="margin-top:20px"><button class="btn" data-act="savetask">${isNew?"ADD TASK":"SAVE"}</button><button class="btn alt" data-act="close">CANCEL</button>${isNew?"":'<button class="btn bad" data-act="deltask">DELETE</button>'}</div>`);
   paintDraft();
   if (draft.when !== "today") m.querySelector("#f-whenbox").style.display = "block";
   const nm = m.querySelector("#f-name");
-  nm.addEventListener("input", () => draft.name = nm.value);
+  const hint = () => { const pd = ["today","tomorrow","date"].includes(draft.when) ? parseDateInName(nm.value) : null; document.getElementById("f-hint").textContent = pd ? "Date found: " + nice(pd.date) + ' · task will be called "' + pd.name + '"' : ""; };
+  nm.addEventListener("input", () => { draft.name = nm.value; hint(); });
+  m.querySelector("#f-until").addEventListener("input", e => draft.until = e.target.value);
   nm.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveTask(t); } });
   m.querySelector("#f-date").addEventListener("input", e => draft.date = e.target.value);
   m.addEventListener("click", e => {
@@ -509,6 +516,7 @@ function taskSheet(t, date) {
     else if (a) {
       if (a.dataset.act === "close") closeModal();
       else if (a.dataset.act === "togglewhen") { const bx = m.querySelector("#f-whenbox"); bx.style.display = bx.style.display === "none" ? "block" : "none"; }
+      else if (a.dataset.act === "clearuntil") { draft.until = ""; paintDraft(); }
       else if (a.dataset.act === "savetask") saveTask(t);
       else if (a.dataset.act === "deltask" && confirm("Delete this task? XP you already earned is kept.")) { S.tasks = S.tasks.filter(x => x.id !== t.id); save(); closeModal(); render(); }
     }
@@ -522,19 +530,49 @@ function paintDraft() {
   document.querySelectorAll("#f-when button").forEach(b => b.classList.toggle("on", b.dataset.when === draft.when));
   const fd = document.getElementById("f-date"); fd.style.display = draft.when === "date" ? "block" : "none"; fd.value = draft.date;
   document.getElementById("f-days").style.display = draft.when === "days" ? "flex" : "none";
+  const rpt = draft.when === "daily" || draft.when === "days";
+  document.getElementById("f-untilwrap").style.display = rpt ? "block" : "none";
+  document.getElementById("f-until").value = draft.until || "";
   document.querySelectorAll("#f-days button").forEach(b => b.classList.toggle("on", draft.days.includes(+b.dataset.day)));
 }
+const MON = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+// Finds a date typed in a task name, like "Dec 28 eye appointment" or "call dad 12/28". Returns {date, name} or null.
+function parseDateInName(text) {
+  const mre = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+  const pats = [
+    {re: new RegExp("\\b" + mre + "\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,?\\s+(\\d{4})\\b)?", "i"), f: m => [m[1].slice(0,3).toLowerCase(), m[2], m[3]]},
+    {re: new RegExp("\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+" + mre + "\\b(?:,?\\s+(\\d{4})\\b)?", "i"), f: m => [m[2].slice(0,3).toLowerCase(), m[1], m[3]]},
+    {re: /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/, f: m => [MON[+m[1]-1], m[2], m[3]]}
+  ];
+  const now = new Date(), t0 = today();
+  for (const p of pats) {
+    const m = text.match(p.re); if (!m) continue;
+    const [mon, dayS, yS] = p.f(m), mi = MON.indexOf(mon), day = +dayS;
+    if (mi < 0 || day < 1 || day > 31) continue;
+    let y = yS ? (+yS < 100 ? 2000 + +yS : +yS) : now.getFullYear();
+    let d = new Date(y, mi, day);
+    if (d.getMonth() !== mi) continue;
+    let ds = dstr(d);
+    if (!yS && ds < t0) { d = new Date(y + 1, mi, day); if (d.getMonth() !== mi) continue; ds = dstr(d); }
+    const name = (text.slice(0, m.index) + " " + text.slice(m.index + m[0].length)).replace(/\s+/g, " ").replace(/^[\s,:;-]+|[\s,:;-]+$/g, "");
+    if (!name) continue;
+    return {date: ds, name};
+  }
+  return null;
+}
 function saveTask(t) {
-  const name = draft.name.trim();
+  let name = draft.name.trim();
+  const pd = ["today","tomorrow","date"].includes(draft.when) ? parseDateInName(name) : null;
+  if (pd) { name = pd.name; draft.when = pd.date === today() ? "today" : "date"; draft.date = pd.date; }
   if (!name) { toast("Give it a name"); return; }
   if (draft.when === "days" && !draft.days.length) { toast("Pick at least one day"); return; }
   if (draft.when === "date" && !draft.date) { toast("Pick a date"); return; }
   const t0 = today();
-  const f = {name, size: draft.size, repeat:"once", days:[], due:t0};
+  const f = {name, size: draft.size, repeat:"once", days:[], due:t0, until:null};
   if (draft.when === "tomorrow") f.due = addDays(t0, 1);
   else if (draft.when === "date") f.due = draft.date;
-  else if (draft.when === "daily") { f.repeat = "daily"; f.due = null; }
-  else if (draft.when === "days") { f.repeat = "weekly"; f.days = draft.days.slice().sort(); f.due = null; }
+  else if (draft.when === "daily") { f.repeat = "daily"; f.due = null; f.until = draft.until || null; }
+  else if (draft.when === "days") { f.repeat = "weekly"; f.days = draft.days.slice().sort(); f.due = null; f.until = draft.until || null; }
   if (t) Object.assign(t, f); else S.tasks.push(Object.assign({id: uid(), created: t0}, f));
   save(); closeModal(); render();
   if (!t) beep(SND.tap);
@@ -651,9 +689,9 @@ document.addEventListener("click", e => {
       const row = a.closest(".row"), r = a.getBoundingClientRect();
       a.classList.add("pop");
       const res = complete(task);
-      beep(res.crit ? SND.crit : SND.done);
-      burst(r.left + 14, r.top + 14, res.crit ? ["#ffd23f","#ff9f1c","#fff","#e8553d"] : ["#4cc15a","#ffd23f","#fff"], res.crit ? 22 : 12);
-      floatText(r.left + 30, r.top - 6, "+" + res.xp + " XP" + (res.crit ? " x2!" : ""));
+      beep(res.xp === 0 ? SND.tap : res.crit ? SND.crit : SND.done);
+      burst(r.left + 14, r.top + 14, res.crit ? ["#ffd23f","#ff9f1c","#fff","#e8553d"] : ["#4cc15a","#ffd23f","#fff"], res.xp === 0 ? 6 : res.crit ? 22 : 12);
+      if (res.xp) floatText(r.left + 30, r.top - 6, "+" + res.xp + " XP" + (res.crit ? " x2!" : ""));
       row.classList.add("done");
       const eid = S.log[S.log.length - 1].id;
       setTimeout(() => { render(); toast(res.crit ? "LUCKY! Double XP" : "Task done", eid); }, 450);
