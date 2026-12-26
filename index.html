@@ -443,9 +443,11 @@ function vUpcoming() {
   [...new Set(S.tasks.filter(t => t.repeat === "once" && !isDoneOnce(t) && t.due > last).map(t => t.due))].sort().forEach(d => dates.push(d));
   for (const date of dates) {
     const items = S.tasks.filter(t => dueOn(t, date));
+    if (!items.length) continue;                       // only days that have something
     h += `<h2>${dayLabel(date).toUpperCase()} <button class="rs" data-act="newon" data-date="${date}">+ Add</button></h2>`;
-    h += items.length ? `<div class="panel">${items.map(t => taskRow(t, {date, off:true})).join("")}</div>` : `<div class="sub" style="padding:0 2px">Nothing planned</div>`;
+    h += `<div class="panel">${items.map(t => taskRow(t, {date, off:true})).join("")}</div>`;
   }
+  if (!h) h = `<div class="panel"><div class="empty">Nothing coming up. Tap + to plan something.</div></div>`;
   return h;
 }
 
