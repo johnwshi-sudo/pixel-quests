@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pixel Quests</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quests">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a1030">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+@font-face{font-family:"PS2P";src:url(font.woff2) format("woff2");font-display:swap}
+:root{--bg:#1a1030;--panel:#2a1b4d;--panel2:#3a2768;--ink:#f4eeff;--dim:#9c8cc8;--gold:#ffd60a;--green:#3ddc84;--red:#ff5c6c;--line:#0d0720}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"PS2P",ui-monospace,Menlo,monospace;font-size:11px;line-height:1.6;image-rendering:pixelated}
+body{padding:env(safe-area-inset-top) 0 0;overscroll-behavior:none}
+#app{max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column}
+header{padding:14px 14px 8px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:14px;margin:0;color:var(--gold);text-shadow:2px 2px 0 var(--line)}
+header .date{color:var(--dim);font-size:9px}
+main{flex:1;overflow-y:auto;padding:4px 14px 110px;-webkit-overflow-scrolling:touch}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:var(--line);padding-bottom:env(safe-area-inset-bottom);border-top:4px solid var(--panel2)}
+nav div{display:flex;width:100%;max-width:560px}
+nav button{flex:1;background:none;border:0;color:var(--dim);font:inherit;font-size:9px;padding:14px 2px}
+nav button.on{color:var(--gold);background:var(--panel)}
+.box{background:var(--panel);margin:10px 0;padding:12px;box-shadow:0 -4px 0 0 var(--panel),0 4px 0 0 var(--panel),-4px 0 0 0 var(--panel),4px 0 0 0 var(--panel),0 0 0 8px var(--line)}
+.box.sel{background:var(--panel2)}
+h2{font-size:10px;color:var(--dim);margin:22px 0 6px;font-weight:normal}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.name{word-break:break-word}
+.sub{color:var(--dim);font-size:8px;margin-top:4px}
+.chk{width:30px;height:30px;flex:none;background:var(--line);border:4px solid var(--dim);color:var(--green);font:inherit;font-size:16px;padding:0;line-height:20px}
+.done .chk{border-color:var(--green);background:var(--green);color:var(--line)}
+.done .name{text-decoration:line-through;color:var(--dim)}
+.pill{background:var(--line);color:var(--gold);padding:4px 6px;font-size:8px;white-space:nowrap}
+.btn{font:inherit;font-size:10px;background:var(--gold);color:var(--line);border:0;padding:12px 14px;box-shadow:0 4px 0 #b08a00;margin:4px 4px 8px 0}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b08a00}
+.btn.alt{background:var(--panel2);color:var(--ink);box-shadow:0 4px 0 var(--line)}
+.btn.bad{background:var(--red);box-shadow:0 4px 0 #a02030;color:#fff}
+.btn.full{width:100%;display:block;margin-right:0}
+.fab{position:fixed;right:16px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:5;font-size:11px;padding:14px}
+.bar{height:10px;background:var(--line);margin-top:8px;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--green)}
+.big{font-size:16px;color:var(--gold)}
+.apps{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
+.apps .box{margin:0;text-align:center;padding:10px 6px}
+.dot{display:inline-block;width:10px;height:10px;margin-right:6px}
+input,select{font:inherit;font-size:11px;background:var(--line);color:var(--ink);border:4px solid var(--panel2);padding:10px;width:100%;border-radius:0}
+input:focus{outline:none;border-color:var(--gold)}
+label{display:block;color:var(--dim);font-size:8px;margin:14px 0 6px}
+.days{display:flex;gap:4px}
+.days button{flex:1;font:inherit;font-size:8px;padding:10px 0;background:var(--line);color:var(--dim);border:0}
+.days button.on{background:var(--gold);color:var(--line)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{flex:1;font:inherit;font-size:8px;padding:10px 4px;background:var(--line);color:var(--dim);border:0}
+.seg button.on{background:var(--gold);color:var(--line)}
+.step{display:flex;gap:8px;align-items:center}
+.step button{width:44px;height:44px;font:inherit;font-size:14px;background:var(--panel2);color:var(--ink);border:0;flex:none}
+.step input{text-align:center}
+.modal{position:fixed;inset:0;background:rgba(5,2,15,.8);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92%;overflow-y:auto;padding:16px 16px calc(20px + env(safe-area-inset-bottom));border-top:4px solid var(--gold)}
+.sheet h3{margin:0 0 6px;font-size:12px;color:var(--gold)}
+.empty{color:var(--dim);text-align:center;padding:30px 10px;font-size:9px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(120px + env(safe-area-inset-bottom));background:var(--green);color:var(--line);padding:10px 14px;z-index:20;font-size:9px;box-shadow:0 4px 0 var(--line);max-width:90%;text-align:center}
+.note{color:var(--dim);font-size:8px;line-height:1.8;margin:6px 0}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><h1>PIXEL QUESTS</h1><div class="date" id="hdate"></div></header>
+  <main id="main"></main>
+</div>
+<nav><div id="nav"></div></nav>
+<script>
+"use strict";
+/* ---------- data (all saved on this phone, in the browser's localStorage) ---------- */
+const KEY = "pixelquests.v1";
+const COLORS = ["#ff5c9a","#ffd60a","#ff5c6c","#3ddc84","#5cc8ff","#b388ff","#ff9f43"];
+const DAYN = ["S","M","T","W","T","F","S"];
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+
+function fresh() {
+  return { v: 1,
+    apps: [ {id:uid(),name:"Instagram",color:COLORS[0]}, {id:uid(),name:"Snapchat",color:COLORS[1]}, {id:uid(),name:"YouTube",color:COLORS[2]} ],
+    tasks: [], log: [], settings: { cap: 0 } };
+}
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { S = fresh(); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast("Could not save!"); } };
+
+/* ---------- dates ---------- */
+const pad = n => String(n).padStart(2, "0");
+const dstr = d => d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+const today = () => dstr(new Date());
+const tomorrow = () => { const d = new Date(); d.setDate(d.getDate()+1); return dstr(d); };
+const dow = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d).getDay(); };
+const nice = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"}).toUpperCase(); };
+
+/* ---------- rules (kept in one place so they carry over to the native app) ---------- */
+// A task's minutes: edits are saved as "pending" and only apply from tomorrow.
+function minutesFor(t, date) {
+  if (t.pending && date >= t.pending.from) return t.pending.minutes;
+  return t.minutes;
+}
+// Does this task show up on this date?
+function dueOn(t, date) {
+  if (t.repeat === "once") {
+    const done = S.log.find(l => l.taskId === t.id);
+    return !done || done.date === date;          // finished one-offs stay visible only on the day they were finished
+  }
+  if (t.repeat === "daily") return true;
+  return (t.days || []).includes(dow(date));     // "days" = weekdays / custom
+}
+const doneEntry = (t, date) => S.log.find(l => l.taskId === t.id && l.date === date);
+const earnedOn = (date, appId) => S.log.filter(l => l.date === date && (!appId || l.appId === appId)).reduce((a,l) => a + l.minutes, 0);
+const capLeft = date => S.settings.cap > 0 ? Math.max(0, S.settings.cap - earnedOn(date)) : Infinity;
+
+function complete(t, appId) {
+  const date = today();
+  const want = minutesFor(t, date);
+  const give = Math.min(want, capLeft(date));
+  S.log.push({ id: uid(), ts: Date.now(), date, taskId: t.id, taskName: t.name, appId, minutes: give });
+  save();
+  toast(give < want ? "+" + give + " MIN (DAILY CAP HIT)" : "+" + give + " MIN!");
+}
+function undo(t) {
+  const e = doneEntry(t, today());
+  if (e) { S.log = S.log.filter(l => l !== e); save(); }
+}
+
+/* ---------- ui helpers ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const appById = id => S.apps.find(a => a.id === id);
+const appName = id => (appById(id) || {name:"(deleted app)"}).name;
+const appColor = id => (appById(id) || {color:"#888"}).color;
+function repeatText(t) {
+  if (t.repeat === "once") return "ONCE";
+  if (t.repeat === "daily") return "EVERY DAY";
+  return (t.days || []).map(d => ["SUN","MON","TUE","WED","THU","FRI","SAT"][d]).join(" ");
+}
+let toastTimer;
+function toast(msg) {
+  document.querySelectorAll(".toast").forEach(e => e.remove());
+  const el = document.createElement("div"); el.className = "toast"; el.textContent = msg; document.body.appendChild(el);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.remove(), 1800);
+}
+function modal(html) {
+  closeModal();
+  const m = document.createElement("div"); m.className = "modal"; m.id = "modal";
+  m.innerHTML = '<div class="sheet">' + html + "</div>";
+  m.addEventListener("click", e => { if (e.target === m) closeModal(); });
+  document.body.appendChild(m); return m;
+}
+const closeModal = () => { const m = document.getElementById("modal"); if (m) m.remove(); };
+
+/* ---------- screens ---------- */
+let tab = "today";
+const TABS = [["today","TODAY"],["tasks","TASKS"],["apps","APPS"],["log","LOG"]];
+
+function render() {
+  document.getElementById("hdate").textContent = nice(today());
+  document.getElementById("nav").innerHTML = TABS.map(([k,l]) => `<button class="${tab===k?"on":""}" data-tab="${k}">${l}</button>`).join("");
+  const main = document.getElementById("main");
+  main.innerHTML = ({today:vToday, tasks:vTasks, apps:vApps, log:vLog})[tab]();
+  if (tab === "today" || tab === "tasks") main.insertAdjacentHTML("beforeend", '<button class="btn fab" data-act="new">+ NEW TASK</button>');
+}
+
+function vToday() {
+  const d = today(), earned = earnedOn(d);
+  let h = "";
+  if (!S.apps.length) h += '<div class="box empty">Add an app in the APPS tab first, so tasks have somewhere to send minutes.</div>';
+  else {
+    h += '<h2>MINUTES EARNED TODAY</h2><div class="apps">' + S.apps.map(a =>
+      `<div class="box"><div class="name"><span class="dot" style="background:${a.color}"></span>${esc(a.name)}</div><div class="big">${earnedOn(d,a.id)}</div><div class="sub">MIN</div></div>`).join("") + "</div>";
+    if (S.settings.cap > 0) h += `<div class="box"><div class="sub" style="margin:0">DAILY CAP: ${earned} / ${S.settings.cap} MIN</div><div class="bar"><i style="width:${Math.min(100,earned/S.settings.cap*100)}%"></i></div></div>`;
+  }
+  const due = S.tasks.filter(t => dueOn(t, d));
+  const todo = due.filter(t => !doneEntry(t, d)), done = due.filter(t => doneEntry(t, d));
+  h += "<h2>TO DO (" + todo.length + ")</h2>";
+  h += todo.length ? todo.map(t => taskRow(t, d, false)).join("") : `<div class="box empty">${due.length ? "ALL CLEAR! NICE." : "No tasks yet. Tap + NEW TASK."}</div>`;
+  if (done.length) h += "<h2>DONE (" + done.length + ")</h2>" + done.map(t => taskRow(t, d, true)).join("");
+  return h;
+}
+function taskRow(t, d, isDone) {
+  const e = doneEntry(t, d);
+  return `<div class="box row ${isDone?"done":""}"><button class="chk" data-act="${isDone?"undo":"check"}" data-id="${t.id}">${isDone?"X":""}</button>
+    <div class="grow"><div class="name">${esc(t.name)}</div><div class="sub">${isDone ? "+" + e.minutes + " MIN TO " + esc(appName(e.appId)).toUpperCase() : repeatText(t)}</div></div>
+    <div class="pill">${isDone ? "" : minutesFor(t,d) + " MIN"}</div></div>`;
+}
+
+function vTasks() {
+  if (!S.tasks.length) return '<div class="box empty">No tasks yet. Tap + NEW TASK.</div>';
+  const d = today();
+  return "<h2>ALL TASKS (TAP TO EDIT)</h2>" + S.tasks.map(t =>
+    `<div class="box row" data-act="edit" data-id="${t.id}"><div class="grow"><div class="name">${esc(t.name)}</div><div class="sub">${repeatText(t)}${t.pending ? " · " + t.pending.minutes + " MIN FROM " + (t.pending.from===tomorrow()?"TOMORROW":t.pending.from) : ""}</div></div><div class="pill">${minutesFor(t,d)} MIN</div></div>`).join("");
+}
+
+function vApps() {
+  let h = "<h2>YOUR APPS (TAP TO EDIT)</h2>";
+  h += S.apps.map(a => `<div class="box row" data-act="editapp" data-id="${a.id}"><span class="dot" style="background:${a.color}"></span><div class="grow name">${esc(a.name)}</div><div class="pill">${earnedOn(today(),a.id)} MIN TODAY</div></div>`).join("");
+  h += '<button class="btn" data-act="newapp">+ ADD APP</button>';
+  h += `<h2>DAILY CAP</h2><div class="box"><div class="note" style="margin-top:0">Most minutes you can earn in one day, all apps together. 0 = no limit.</div><div class="step"><button data-act="capdn">-</button><input id="cap" type="number" inputmode="numeric" min="0" value="${S.settings.cap}"><button data-act="capup">+</button></div></div>`;
+  h += `<h2>EVERY DAY STARTS AT 0</h2><div class="note">Each app's minutes reset to 0 at midnight on this phone. Past days are kept in the LOG.</div>`;
+  return h;
+}
+
+function vLog() {
+  let h = "";
+  const dates = [...new Set(S.log.map(l => l.date))].sort().reverse();
+  if (!dates.length) h += '<div class="box empty">Nothing earned yet. Finish a task!</div>';
+  dates.forEach(date => {
+    h += `<h2>${nice(date)} · ${earnedOn(date)} MIN</h2>`;
+    h += S.log.filter(l => l.date === date).sort((a,b) => b.ts - a.ts).map(l =>
+      `<div class="box row"><span class="dot" style="background:${appColor(l.appId)}"></span><div class="grow"><div class="name">${esc(l.taskName)}</div><div class="sub">${esc(appName(l.appId)).toUpperCase()} · ${new Date(l.ts).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}</div></div><div class="pill">+${l.minutes}</div></div>`).join("");
+  });
+  h += `<h2>BACKUP</h2><div class="note">Your data lives only in this browser on this phone. If you clear Safari data or delete the app, it is gone. Export a copy now and then.</div>
+    <button class="btn alt" data-act="export">EXPORT</button><button class="btn alt" data-act="import">IMPORT</button>`;
+  return h;
+}
+
+/* ---------- sheets ---------- */
+function pickApp(t) {
+  if (!S.apps.length) { toast("Add an app first"); tab = "apps"; render(); return; }
+  const d = today(), mins = Math.min(minutesFor(t,d), capLeft(d));
+  if (mins <= 0) { toast("Daily cap reached"); return; }
+  const m = modal(`<h3>${esc(t.name)}</h3><div class="note">Give <b style="color:var(--gold)">${mins} MIN</b> to which app?</div>` +
+    S.apps.map(a => `<button class="btn alt full" data-pick="${a.id}"><span class="dot" style="background:${a.color}"></span>${esc(a.name)}</button>`).join("") +
+    '<button class="btn alt full" data-act="close">CANCEL</button>');
+  m.addEventListener("click", e => {
+    if (e.target.closest('[data-act="close"]')) { closeModal(); return; }
+    const b = e.target.closest("[data-pick]"); if (!b) return;
+    closeModal(); complete(t, b.dataset.pick); render();
+  });
+}
+
+let draft;
+function taskSheet(t) {
+  const isNew = !t;
+  draft = t ? { name:t.name, minutes:minutesFor(t,tomorrow()), repeat:t.repeat === "once" ? "once" : (t.repeat === "daily" ? "daily" : "days"), days:(t.days||[]).slice() , id:t.id }
+            : { name:"", minutes:15, repeat:"once", days:[1,2,3,4,5] };
+  const m = modal(`<h3>${isNew?"NEW TASK":"EDIT TASK"}</h3>
+    <label>NAME</label><input id="f-name" maxlength="60" placeholder="e.g. Study 1 hour" value="${esc(draft.name)}">
+    <label>MINUTES THIS TASK EARNS</label>
+    <div class="step"><button data-act="mdn">-</button><input id="f-min" type="number" inputmode="numeric" min="1" value="${draft.minutes}"><button data-act="mup">+</button></div>
+    ${isNew ? "" : '<div class="note">Changes to minutes start tomorrow, so you cannot raise a task and cash it in right away.</div>'}
+    <label>REPEATS</label>
+    <div class="seg" id="f-rep"><button data-rep="once">ONCE</button><button data-rep="daily">DAILY</button><button data-rep="days">PICK DAYS</button></div>
+    <div class="days" id="f-days" style="margin-top:8px">${DAYN.map((n,i)=>`<button data-day="${i}">${n}</button>`).join("")}</div>
+    <div style="margin-top:20px"><button class="btn" data-act="savetask">SAVE</button><button class="btn alt" data-act="close">CANCEL</button>${isNew?"":'<button class="btn bad" data-act="deltask">DELETE</button>'}</div>`);
+  paintDraft();
+  m.addEventListener("input", e => { if (e.target.id === "f-name") draft.name = e.target.value; if (e.target.id === "f-min") draft.minutes = parseInt(e.target.value) || 0; });
+  m.addEventListener("click", e => {
+    const r = e.target.closest("[data-rep]"), dd = e.target.closest("[data-day]"), a = e.target.closest("[data-act]");
+    if (r) { draft.repeat = r.dataset.rep; if (draft.repeat === "days" && !draft.days.length) draft.days = [1,2,3,4,5]; paintDraft(); }
+    else if (dd) { const n = +dd.dataset.day; draft.days = draft.days.includes(n) ? draft.days.filter(x=>x!==n) : [...draft.days, n]; paintDraft(); }
+    else if (a) taskAct(a.dataset.act, t);
+  });
+}
+function paintDraft() {
+  document.querySelectorAll("#f-rep button").forEach(b => b.classList.toggle("on", b.dataset.rep === draft.repeat));
+  document.getElementById("f-days").style.display = draft.repeat === "days" ? "flex" : "none";
+  document.querySelectorAll("#f-days button").forEach(b => b.classList.toggle("on", draft.days.includes(+b.dataset.day)));
+  document.getElementById("f-min").value = draft.minutes;
+}
+function taskAct(act, t) {
+  if (act === "mdn") { draft.minutes = Math.max(1, draft.minutes - 5); paintDraft(); }
+  else if (act === "mup") { draft.minutes += 5; paintDraft(); }
+  else if (act === "close") closeModal();
+  else if (act === "deltask") { if (confirm("Delete this task? Past awards stay in the log.")) { S.tasks = S.tasks.filter(x => x.id !== t.id); save(); closeModal(); render(); } }
+  else if (act === "savetask") {
+    const name = draft.name.trim();
+    if (!name) { toast("Give it a name"); return; }
+    if (!(draft.minutes >= 1)) { toast("Minutes must be 1 or more"); return; }
+    if (draft.repeat === "days" && !draft.days.length) { toast("Pick at least one day"); return; }
+    const repeat = draft.repeat === "days" ? "weekly" : draft.repeat;
+    const days = draft.repeat === "days" ? draft.days.slice().sort() : [];
+    if (!t) S.tasks.push({ id: uid(), name, minutes: draft.minutes, repeat, days, created: today() });
+    else {
+      t.name = name; t.repeat = repeat; t.days = days;
+      const cur = minutesFor(t, today());
+      t.pending = draft.minutes === cur ? null : { minutes: draft.minutes, from: tomorrow() };
+    }
+    save(); closeModal(); render();
+  }
+}
+
+function appSheet(a) {
+  const isNew = !a; let color = a ? a.color : COLORS[S.apps.length % COLORS.length];
+  const m = modal(`<h3>${isNew?"ADD APP":"EDIT APP"}</h3><label>NAME</label><input id="a-name" maxlength="30" value="${a?esc(a.name):""}" placeholder="e.g. TikTok">
+    <label>COLOR</label><div class="days" id="a-col">${COLORS.map(c=>`<button data-c="${c}" style="background:${c}">&nbsp;</button>`).join("")}</div>
+    <div style="margin-top:20px"><button class="btn" data-act="saveapp">SAVE</button><button class="btn alt" data-act="close">CANCEL</button>${isNew?"":'<button class="btn bad" data-act="delapp">DELETE</button>'}</div>`);
+  const paint = () => m.querySelectorAll("#a-col button").forEach(b => b.style.outline = b.dataset.c === color ? "4px solid #fff" : "none");
+  paint();
+  m.addEventListener("click", e => {
+    const c = e.target.closest("[data-c]"), b = e.target.closest("[data-act]");
+    if (c) { color = c.dataset.c; paint(); }
+    else if (b) {
+      if (b.dataset.act === "close") closeModal();
+      else if (b.dataset.act === "delapp") { if (confirm("Delete this app? Past awards stay in the log.")) { S.apps = S.apps.filter(x => x.id !== a.id); save(); closeModal(); render(); } }
+      else if (b.dataset.act === "saveapp") {
+        const name = document.getElementById("a-name").value.trim(); if (!name) { toast("Give it a name"); return; }
+        if (a) { a.name = name; a.color = color; } else S.apps.push({ id: uid(), name, color });
+        save(); closeModal(); render();
+      }
+    }
+  });
+}
+
+function exportData() {
+  const text = JSON.stringify(S);
+  const m = modal(`<h3>EXPORT</h3><div class="note">Select all, copy, and paste it into Notes to keep a backup.</div><textarea id="bk" readonly style="width:100%;height:180px;background:var(--line);color:var(--ink);border:4px solid var(--panel2);font:inherit;font-size:8px"></textarea><button class="btn alt full" data-act="close">CLOSE</button>`);
+  const ta = m.querySelector("#bk"); ta.value = text; ta.focus(); ta.select();
+  m.addEventListener("click", e => { if (e.target.closest('[data-act="close"]')) closeModal(); });
+}
+function importData() {
+  const m = modal(`<h3>IMPORT</h3><div class="note">Paste a backup here. This REPLACES everything on this phone.</div><textarea id="bk" style="width:100%;height:180px;background:var(--line);color:var(--ink);border:4px solid var(--panel2);font:inherit;font-size:8px"></textarea><button class="btn full" data-act="go">IMPORT</button><button class="btn alt full" data-act="close">CANCEL</button>`);
+  m.addEventListener("click", e => {
+    const a = e.target.closest("[data-act]"); if (!a) return;
+    if (a.dataset.act === "close") closeModal();
+    if (a.dataset.act === "go") {
+      try { const d = JSON.parse(m.querySelector("#bk").value);
+        if (!d || !Array.isArray(d.apps) || !Array.isArray(d.tasks) || !Array.isArray(d.log)) throw 0;
+        d.settings = d.settings || { cap: 0 }; S = d; save(); closeModal(); render(); toast("IMPORTED");
+      } catch (err) { toast("That is not a valid backup"); }
+    }
+  });
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  if (e.target.closest("#modal")) return;               // sheets handle their own clicks
+  const t = e.target.closest("[data-tab]"); if (t) { tab = t.dataset.tab; render(); return; }
+  const a = e.target.closest("[data-act]"); if (!a) return;
+  const task = S.tasks.find(x => x.id === a.dataset.id);
+  switch (a.dataset.act) {
+    case "new": taskSheet(null); break;
+    case "edit": if (task) taskSheet(task); break;
+    case "check": if (task) pickApp(task); break;
+    case "undo": if (task) { undo(task); render(); } break;
+    case "newapp": appSheet(null); break;
+    case "editapp": appSheet(appById(a.dataset.id)); break;
+    case "capdn": case "capup": {
+      const v = Math.max(0, (parseInt(document.getElementById("cap").value) || 0) + (a.dataset.act === "capup" ? 15 : -15));
+      S.settings.cap = v; save(); render(); break; }
+    case "export": exportData(); break;
+    case "import": importData(); break;
+  }
+});
+document.addEventListener("change", e => { if (e.target.id === "cap") { S.settings.cap = Math.max(0, parseInt(e.target.value) || 0); save(); render(); } });
+// new day while the app is open in the background
+document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+render();
+</script>
+</body>
+</html>
