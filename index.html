@@ -66,7 +66,7 @@ h2.od{color:var(--red)}
 .bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 6px,rgba(59,42,30,.25) 6px 8px)}
 input,textarea,select{font-size:17px;background:#fff;border:3px solid var(--ink);padding:10px;width:100%;border-radius:0;box-shadow:inset 3px 3px 0 var(--line)}
 input:focus,textarea:focus{outline:none;border-color:var(--blue)}
-textarea{height:170px;resize:none;line-height:1.4}
+textarea{height:170px;min-height:170px;resize:none;line-height:1.4;overflow:hidden}
 label{display:block;font-family:"PS2P";font-size:8px;margin:16px 0 6px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{flex:1;font-family:"PS2P";font-size:8px;padding:11px 4px;background:#fff;border:3px solid var(--ink);color:var(--ink);min-width:60px}
@@ -105,7 +105,7 @@ label{display:block;font-family:"PS2P";font-size:8px;margin:16px 0 6px}
 .tag{font-family:"PS2P";font-size:7px;background:var(--blue);color:#fff;padding:4px 6px;border:2px solid var(--ink);margin-right:6px}
 .ncard{padding:12px;border-bottom:2px dashed var(--line)}
 .ncard:last-child{border:0}
-.ncard .tx{color:var(--dim);font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;margin-top:4px}
+.ncard .tx{color:var(--dim);font-size:14px;white-space:pre-wrap;word-break:break-word;margin-top:4px}
 .search{margin-bottom:10px}
 .pill{display:inline-block;font-family:"PS2P";font-size:8px;padding:7px 8px;border:3px solid var(--ink);background:#fff;margin:0 6px 8px 0}
 .pill.on{background:var(--blue);color:#fff}
@@ -233,6 +233,7 @@ const ICONS = {
   upcoming: [".o....o.","oooooooo","oooooooo","o......o","o.o.o..o","o......o","o.o.o.oo","oooooooo"],
   notes: ["oooooooo","o......o","o.oooo.o","o......o","o.oooo.o","o......o","o.oooo.o","oooooooo"],
   museum: ["...oo...","..oooo..",".oooooo.","oooooooo",".o.oo.o.",".o.oo.o.","oooooooo","oooooooo"],
+  folder: ["........","ooo.....","ooooooo.","oooooooo","oooooooo","oooooooo","oooooooo","........"],
   gear: ["...oo...","o.oooo.o",".oo..oo.","oo....oo","oo....oo",".oo..oo.","o.oooo.o","...oo..."],
   flame: ["...o....","...oo...","..ooo..o","..oooo.o",".ooaooo.",".ooaaoo.","..oaao..","...oo..."]
 };
@@ -243,11 +244,12 @@ const KEY = "pixelquests.v2";
 const XP = {Z:0, S:10, M:20, L:40};
 const DAYN = ["S","M","T","W","T","F","S"];
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
-function fresh() { const s = {v:2, tasks:[], log:[], notes:[], museum:[], dig:null, settings:{sound:true}}; s.dig = rollDig(s); return s; }
+function fresh() { const s = {v:2, tasks:[], log:[], notes:[], museum:[], dig:null, settings:{sound:true}, folders:[]}; s.dig = rollDig(s); return s; }
 let S;
 function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
 S = load() || fresh();
 if (S.dig === undefined) S.dig = rollDig(S);
+if (!S.folders) S.folders = [];
 (function migrate() {            // keeps your data when the item list changes
   const isNew = k => itemByKey(k);
   const used = new Set();
@@ -392,7 +394,7 @@ function modal(html) {
 const closeModal = () => { const m = document.getElementById("modal"); if (m) m.remove(); };
 
 /* ================= screens ================= */
-let tab = "today", noteQ = "", noteTag = "";
+let tab = "today", noteQ = "", noteTag = "", noteFolder = null;
 const TABS = [["today","TODAY"],["upcoming","UPCOMING"],["notes","NOTES"],["museum","MUSEUM"]];
 const TITLES = {today:"TODAY", upcoming:"UPCOMING", notes:"NOTES", museum:"MUSEUM"};
 
@@ -470,16 +472,51 @@ function filteredNotes() {
   return S.notes.filter(n => (!noteTag || n.tag === noteTag) && (!q || (n.title + " " + n.text + " " + n.tag).toLowerCase().includes(q)))
     .sort((a,b) => (b.pinned?1:0) - (a.pinned?1:0) || b.ts - a.ts);
 }
-function noteList() {
-  const l = filteredNotes();
+const sortNotes = l => l.slice().sort((a,b) => (b.pinned?1:0) - (a.pinned?1:0) || b.ts - a.ts);
+function noteCards(l, emptyMsg) {
   return l.length ? `<div class="panel">${l.map(n => `<div class="ncard" data-act="editnote" data-id="${n.id}"><div class="name">${n.pinned?"★ ":""}${esc(n.title||"(untitled)")}</div>${n.tag?`<div style="margin-top:4px"><span class="tag">${esc(n.tag.toUpperCase())}</span></div>`:""}${n.text?`<div class="tx">${esc(n.text)}</div>`:""}</div>`).join("")}</div>`
-    : `<div class="panel"><div class="empty">${S.notes.length ? "No notes match." : "Keep things here that aren't tasks: who owes who, ideas, anything to remember. Tap + to add one."}</div></div>`;
+    : (emptyMsg ? `<div class="panel"><div class="empty">${emptyMsg}</div></div>` : "");
 }
+const inFolder = id => S.notes.filter(n => n.folder === id);
 function vNotes() {
   const tags = [...new Set(S.notes.map(n => n.tag).filter(Boolean))];
-  return `<input class="search" id="nq" placeholder="Search notes" value="${esc(noteQ)}">` +
-    (tags.length ? `<div><span class="pill ${noteTag?"":"on"}" data-act="tag" data-tag="">ALL</span>${tags.map(t => `<span class="pill ${noteTag===t?"on":""}" data-act="tag" data-tag="${esc(t)}">${esc(t.toUpperCase())}</span>`).join("")}</div>` : "") +
-    `<div id="nlist">${noteList()}</div>`;
+  const searching = noteQ.trim() || noteTag;
+  let h = `<input class="search" id="nq" placeholder="Search all notes" value="${esc(noteQ)}">` +
+    (tags.length ? `<div><span class="pill ${noteTag?"":"on"}" data-act="tag" data-tag="">ALL</span>${tags.map(t => `<span class="pill ${noteTag===t?"on":""}" data-act="tag" data-tag="${esc(t)}">${esc(t.toUpperCase())}</span>`).join("")}</div>` : "");
+  const folder = S.folders.find(f => f.id === noteFolder);
+  if (searching) return h + noteCards(filteredNotes(), "No notes match.");
+  if (folder) {
+    return h + `<div class="panel row"><button class="btn alt" style="margin:0" data-act="folderback">‹ BACK</button><div class="grow name">${icon("folder", 2, {o:"#e0a030"})}</div><button class="btn alt" style="margin:0" data-act="editfolder" data-id="${folder.id}">EDIT FOLDER</button></div>
+      <h2>${esc(folder.name.toUpperCase())}</h2>` + noteCards(sortNotes(inFolder(folder.id)), "This folder is empty. Tap + to add a note here.");
+  }
+  if (S.folders.length) h += `<h2>FOLDERS</h2><div class="panel">${S.folders.map(f => `<div class="row" data-act="openfolder" data-id="${f.id}">${icon("folder", 4, {o:"#e0a030"})}<div class="grow name">${esc(f.name)}</div><div class="xp z">${inFolder(f.id).length}</div></div>`).join("")}</div>`;
+  h += `<button class="btn alt" data-act="newfolder">+ NEW FOLDER</button>`;
+  const loose = S.notes.filter(n => !S.folders.some(f => f.id === n.folder));
+  if (S.folders.length && loose.length) h += "<h2>NOTES</h2>";
+  h += noteCards(sortNotes(loose), S.notes.length ? "" : "Keep things here that aren't tasks: who owes who, ideas, anything to remember. Tap + to add one.");
+  return h;
+}
+
+function folderSheet(f) {
+  const m = modal(`<h3>${f ? "EDIT FOLDER" : "NEW FOLDER"}</h3><label>NAME</label><input id="fo-name" placeholder="e.g. Speeches" value="${f ? esc(f.name) : ""}" autocomplete="off">
+    <div style="margin-top:18px"><button class="btn" data-act="savefolder">SAVE</button><button class="btn alt" data-act="close">CANCEL</button>${f ? '<button class="btn bad" data-act="delfolder">DELETE</button>' : ""}</div>
+    ${f ? '<div class="note-t">Deleting a folder keeps its notes. They move out to the main list.</div>' : ""}`);
+  const save1 = () => {
+    const name = m.querySelector("#fo-name").value.trim(); if (!name) { toast("Give it a name"); return; }
+    if (f) f.name = name; else { const nf = {id: uid(), name}; S.folders.push(nf); noteFolder = nf.id; }
+    save(); closeModal(); render();
+  };
+  m.querySelector("#fo-name").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); save1(); } });
+  m.addEventListener("click", e => {
+    const a = e.target.closest("[data-act]"); if (!a) return;
+    if (a.dataset.act === "close") closeModal();
+    else if (a.dataset.act === "savefolder") save1();
+    else if (a.dataset.act === "delfolder" && confirm("Delete this folder? Its notes are kept.")) {
+      S.notes.forEach(n => { if (n.folder === f.id) n.folder = null; });
+      S.folders = S.folders.filter(x => x !== f); if (noteFolder === f.id) noteFolder = null; save(); closeModal(); render();
+    }
+  });
+  setTimeout(() => m.querySelector("#fo-name").focus(), 50);
 }
 
 function vMuseum() {
@@ -505,7 +542,7 @@ function taskSheet(t, date) {
     if (t.repeat === "interval") draft.date = t.start;
   } else draft = {name:"", size:"M", when: date ? (date === addDays(t0,1) ? "tomorrow" : "date") : "today", date: date || addDays(t0,1), days:[1,2,3,4,5], until:"", n:1, unit:"year"};
   const m = modal(`<h3>${isNew?"NEW TASK":"EDIT TASK"}</h3>
-    <label>WHAT TO DO</label><input id="f-name" maxlength="80" placeholder="e.g. Study 1 hour" value="${esc(draft.name)}" autocomplete="off">
+    <label>WHAT TO DO</label><input id="f-name" placeholder="e.g. Study 1 hour" value="${esc(draft.name)}" autocomplete="off">
     <div class="sub" id="f-hint" style="margin-top:6px"></div>
     <label>HOW BIG? (XP YOU EARN)</label>
     <div class="seg" id="f-size"><button data-size="Z">NO XP</button><button data-size="S">SMALL 10</button><button data-size="M">MEDIUM 20</button><button data-size="L">BIG 40</button></div>
@@ -608,11 +645,12 @@ function saveTask(t) {
 let ndraft;
 function noteSheet(n) {
   const isNew = !n;
-  ndraft = n ? {title:n.title, text:n.text, tag:n.tag||"", pinned:!!n.pinned} : {title:"", text:"", tag:"", pinned:false};
+  ndraft = n ? {title:n.title, text:n.text, tag:n.tag||"", pinned:!!n.pinned, folder:n.folder||""} : {title:"", text:"", tag:"", pinned:false, folder:noteFolder||""};
   const tags = [...new Set(["Money","Ideas","Remember"].concat(S.notes.map(x => x.tag).filter(Boolean)))];
   const m = modal(`<h3>${isNew?"NEW NOTE":"NOTE"}</h3>
-    <label>TITLE</label><input id="n-title" maxlength="80" placeholder="e.g. Who owes who" value="${esc(ndraft.title)}" autocomplete="off">
+    <label>TITLE</label><input id="n-title" placeholder="e.g. Who owes who" value="${esc(ndraft.title)}" autocomplete="off">
     <label>NOTE</label><textarea id="n-text" placeholder="Write anything...">${esc(ndraft.text)}</textarea>
+    ${S.folders.length ? `<label>FOLDER</label><select id="n-folder"><option value="">No folder</option>${S.folders.map(f => `<option value="${f.id}" ${f.id===ndraft.folder?"selected":""}>${esc(f.name)}</option>`).join("")}</select>` : ""}
     <label>TAG (OPTIONAL)</label><input id="n-tag" list="tags" maxlength="20" value="${esc(ndraft.tag)}" placeholder="Money, Ideas..." autocomplete="off"><datalist id="tags">${tags.map(t => `<option value="${esc(t)}">`).join("")}</datalist>
     <div class="seg" style="margin-top:10px"><button id="n-pin" data-act="pin">${ndraft.pinned?"★ PINNED":"☆ PIN TO TOP"}</button></div>
     <div style="margin-top:18px"><button class="btn" data-act="savenote">SAVE</button><button class="btn alt" data-act="close">CANCEL</button>${isNew?"":'<button class="btn bad" data-act="delnote">DELETE</button>'}</div>`);
@@ -625,11 +663,15 @@ function noteSheet(n) {
     else if (act === "savenote") {
       const title = m.querySelector("#n-title").value.trim(), text = m.querySelector("#n-text").value, tag = m.querySelector("#n-tag").value.trim();
       if (!title && !text.trim()) { toast("Write something first"); return; }
-      const f = {title, text, tag, pinned: ndraft.pinned, ts: Date.now()};
+      const fs = m.querySelector("#n-folder");
+      const f = {title, text, tag, pinned: ndraft.pinned, ts: Date.now(), folder: fs ? (fs.value || null) : (ndraft.folder || null)};
       if (n) Object.assign(n, f); else S.notes.push(Object.assign({id: uid()}, f));
       save(); closeModal(); render();
     }
   });
+  const ta = m.querySelector("#n-text");
+  const grow = () => { ta.style.height = "auto"; ta.style.height = Math.max(170, ta.scrollHeight + 4) + "px"; };
+  ta.addEventListener("input", grow); setTimeout(grow, 0);
   if (isNew) setTimeout(() => m.querySelector("#n-title").focus(), 50);
 }
 
@@ -695,7 +737,7 @@ function importData() {
       try {
         const d = JSON.parse(m.querySelector("#bk").value);
         if (!d || !Array.isArray(d.tasks) || !Array.isArray(d.log) || !Array.isArray(d.museum) || !Array.isArray(d.notes)) throw 0;
-        d.settings = d.settings || {sound:true}; if (d.dig === undefined) d.dig = rollDig(d);
+        d.settings = d.settings || {sound:true}; d.folders = d.folders || []; if (d.dig === undefined) d.dig = rollDig(d);
         S = d; save(); closeModal(); render(); toast("Imported!");
       } catch (err) { toast("That is not a valid backup"); }
     }
@@ -733,10 +775,14 @@ document.addEventListener("click", e => {
     case "editnote": noteSheet(S.notes.find(x => x.id === id)); break;
     case "tag": noteTag = a.dataset.tag; render(); break;
     case "settings": settingsSheet(); break;
+    case "openfolder": noteFolder = id; render(); document.getElementById("main").scrollTop = 0; break;
+    case "folderback": noteFolder = null; render(); break;
+    case "newfolder": folderSheet(null); break;
+    case "editfolder": folderSheet(S.folders.find(x => x.id === id)); break;
   }
 });
 document.addEventListener("input", e => {
-  if (e.target.id === "nq") { noteQ = e.target.value; document.getElementById("nlist").innerHTML = noteList(); }
+  if (e.target.id === "nq") { noteQ = e.target.value; render(); const q = document.getElementById("nq"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !document.getElementById("modal")) render(); });
 render();
