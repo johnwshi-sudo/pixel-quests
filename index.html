@@ -105,7 +105,7 @@ label{display:block;font-family:"PS2P";font-size:8px;margin:16px 0 6px}
 .tag{font-family:"PS2P";font-size:7px;background:var(--blue);color:#fff;padding:4px 6px;border:2px solid var(--ink);margin-right:6px}
 .ncard{padding:12px;border-bottom:2px dashed var(--line)}
 .ncard:last-child{border:0}
-.ncard .tx{color:var(--dim);font-size:14px;white-space:pre-wrap;word-break:break-word;margin-top:4px}
+.ncard .tx{color:var(--dim);font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:break-word;margin-top:4px}
 .search{margin-bottom:10px}
 .pill{display:inline-block;font-family:"PS2P";font-size:8px;padding:7px 8px;border:3px solid var(--ink);background:#fff;margin:0 6px 8px 0}
 .pill.on{background:var(--blue);color:#fff}
@@ -694,6 +694,7 @@ function unveilSheet() {
   let opened = false;
   m.addEventListener("click", e => {
     if (e.target.closest('[data-act="close"]')) { closeModal(); render(); return; }
+    if (e.target.closest('[data-act="nextcrate"]')) { runSlot(m); return; }
     if (opened || !e.target.closest("#rv-art")) return;
     opened = true;
     const it = unveil(); if (!it) return;
@@ -703,8 +704,48 @@ function unveilSheet() {
     art.classList.remove("shake");
     art.innerHTML = `<div class="cell glow boom" style="--tb:${t.bg};width:170px;height:170px">${itemSvg(it, 12)}</div>`;
     m.querySelector("#rv-h").textContent = it.name.toUpperCase();
-    m.querySelector("#rv-x").innerHTML = `<span class="rar" style="--tb:${t.bg}">NEW! ${t.n}</span><p class="note-t">${esc(it.flavor)}</p><button class="btn full" data-act="close">TO THE MUSEUM!</button>`;
+    m.querySelector("#rv-x").innerHTML = `<span class="rar" style="--tb:${t.bg}">NEW! ${t.n}</span><p class="note-t">${esc(it.flavor)}</p>${S.dig ? '<button class="btn orange full ready" data-act="nextcrate">ROLL NEXT CRATE!</button>' : ""}<button class="btn ${S.dig ? "alt " : ""}full" data-act="close">TO THE MUSEUM</button>`;
   });
+}
+
+// Slot-machine roll: the next crate spins through every rarity, slows down, and lands on the one already rolled.
+function runSlot(m) {
+  if (!S.dig) return;
+  const target = itemByKey(S.dig.key).tier, body = m.querySelector(".reveal");
+  body.innerHTML = `<p class="note-t">NEXT CRATE</p><div id="sl-frame" class="cell" style="width:190px;height:190px;margin:0 auto"></div>
+    <h3 id="sl-h" style="margin-top:16px">ROLLING...</h3>
+    <div id="sl-pips" style="display:flex;gap:6px;justify-content:center;margin:10px 0">${TIERS.map((t,i) => `<div data-p="${i}" style="width:26px;height:12px;border:3px solid var(--ink);background:${t.bg};opacity:.35"></div>`).join("")}</div>
+    <div id="sl-x"></div>`;
+  const frame = body.querySelector("#sl-frame"), head = body.querySelector("#sl-h");
+  const show = i => {
+    frame.style.setProperty("--tb", TIERS[i].bg);
+    frame.innerHTML = crateSvg(i, 12);
+    head.textContent = TIERS[i].n;
+    body.querySelectorAll("[data-p]").forEach(p => p.style.opacity = +p.dataset.p === i ? 1 : .35);
+    frame.classList.remove("pop"); void frame.offsetWidth; frame.classList.add("pop");
+  };
+  const N = 15 + target;                       // lands on `target` after three-plus laps
+  let k = 0, delay = 55;
+  const step = () => {
+    const i = k % 5;
+    show(i);
+    if (k < N) {
+      beep([[260 + i * 90 + k * 4, 0.045]]);
+      delay *= k > N - 5 ? 1.32 : 1.08; k++;
+      setTimeout(step, delay);
+    } else land();
+  };
+  const land = () => {
+    const t = TIERS[target], r = frame.getBoundingClientRect();
+    head.textContent = t.n + " CRATE!";
+    frame.classList.add("glow");
+    const fan = [[523,.1],[659,.1],[784,.1],[1047,.25]];
+    beep(target >= 3 ? fan.concat([[784,.08],[1047,.08],[1319,.35]]) : target >= 1 ? fan : [[440,.1],[523,.2]]);
+    const shots = target >= 4 ? 4 : target >= 3 ? 3 : target >= 2 ? 2 : 1;
+    for (let j = 0; j < shots; j++) setTimeout(() => burst(r.left + r.width/2, r.top + r.height/2, ["#fff", t.pal.a, t.pal.c, t.pal.d], 16 + target * 10), j * 250);
+    body.querySelector("#sl-x").innerHTML = `<p class="note-t">${target >= 3 ? "WOW! This one is special." : target >= 1 ? "Nice roll." : "Keep earning XP to open it."}</p><button class="btn full" data-act="close">LET'S GO</button>`;
+  };
+  step();
 }
 
 function settingsSheet() {
