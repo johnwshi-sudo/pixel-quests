@@ -130,33 +130,100 @@ function spr(grid, pal, px, W, H) {
   }));
   return `<svg width="${W*px}" height="${H*px}" viewBox="0 0 ${W} ${H}">` + Object.entries(paths).map(([c, d]) => `<path fill="${c}" d="${d.join("")}"/>`).join("") + "</svg>";
 }
+const UNI = {w:"#a0693a", x:"#6e4524", s:"#d5dde6", t:"#8b9aaa", k:"#2a2a35", W:"#ffffff", r:"#e8553d", g:"#4cc15a", y:"#ffe27a", u:"#3b8fd9"};
 const SHAPES = {
+  // ---- common ----
   vase: ["..oooooo..","..obaaao..","...oaao...","...oaao...","..ocaaao..",".ocaddaao.","ocaaddaabo","ocaaddaabo",".ocaaaabo.","..obbbbo..","..oooooo.."],
   bowl: ["oooooooooooo","ocaaaaaaaabo","ocadddddaabo",".ocaaaaaabo.","..obaaaabo..","...oooooo..."],
-  mask: [".oooooooo.","ocaaaaaabo","ocaaaaaabo","oaooaaooab","oaooaaooab","oaaaaaaaab","oaaaddaaab",".oaaaaaab.",".oaddddab.","..obaaabo.","...oooooo."],
   coin: ["..oooooo..",".occaaaabo","ocaaaaaabo","ocaaddaabo","ocaaddaabo","ocaaddaabo","ocaaddaabo","ocaaaaaabo",".obaaaabbo","..oooooo.."],
   scroll: [".oooooooooo.","occcccccccbo",".obbbbbbbbo.",".oaaaaaaaao.",".oaddddddao.",".oaaaaaaaao.",".oaddddaaao.",".oaaaaaaaao.","obbbbbbbbbbo","occcccccccbo",".oooooooooo."],
-  crown: ["o....oo....o","oo...oo...oo","oco.ocao.oco","ocaooaaoocao","ocaaaaaaaabo","ocaddaaddabo","ocaaaaaaaabo","obbbbbbbbbbo","oooooooooooo"],
-  sword: ["...o...","..oco..","..oao..","..oao..","..oao..","..oao..","..oao..",".ooaoo.","oddddbo","..odo..","..odo..","..ooo.."],
-  gem: ["..oooooo..",".occaaabo.","ocaadaaabo","oooooooooo",".ocaaaabo.","..ocadbo..","...obbo...","....oo...."],
+  arrow: ["...oo...","..ocao..","..ocao..",".ocaabo.",".ocaabo.","ocaaaabo","ocaaaabo",".oobboo.","..owxo..","..owxo..","..oooo.."],
+  bone: ["ooo.....ooo","ocaooooocao",".obaaaaabo.","ocaooooocao","ooo.....ooo"],
+  torch: ["...o...","..oro..",".orryo.",".oryyo.","..ooo..","..owo..","..owo..","..owo..","..owo..","..oxo..","..ooo.."],
+  pickaxe: ["..oooooo..",".ottsssto.","ots.owo.so","o...owo...o","....owo....","....owo....","....owo....","....owo....","....owo....","....owo....","....oxo....","....ooo...."],
+  mug: ["..oooooo..","..occcco..","..oaaaaooo","..oaaaao.o","..oaaaao.o","..oaaaaooo","..obbbbo..","..oooooo.."],
+  boot: ["..oooo....","..oaao....","..oaao....","..oaao....","..oaaooo..","..oaaaaoo.","..oaaaaaao","..obbbbbbo","..oooooooo"],
+  jar: ["...oooo...","..oddddo..",".oooooooo.",".ocaaaabo.","ocaaaaaabo","ocaaddaabo","ocaaddaabo","ocaaaaaabo",".obbbbbbo.","..oooooo.."],
+  comb: ["ooooooooooo","ocaaaaaaabo","obobobobobo","o.o.o.o.o.o","o.o.o.o.o.o"],
+  // ---- uncommon ----
+  mask: [".oooooooo.","ocaaaaaabo","ocaaaaaabo","oaooaaooab","oaooaaooab","oaaaaaaaab","oaaaddaaab",".oaaaaaab.",".oaddddab.","..obaaabo.","...oooooo."],
   key: [".ooo........","ocaao.......","oa.aoooooooo","oa.aaaaaaabo","ocaaoobooboo",".ooo.o.oo.o."],
+  shield: ["oooooooooo","ocaaaaaabo","ocaaddaabo","ocddddddbo","ocaaddaabo","ocaaddaabo",".ocaddabo.","..ocabbo..","...obbo...","....oo...."],
+  axe: [".oooo......","occaao.....","ocaaaowo...","obaaaowo...",".obbooxo...","....owo....","....owo....","....owo....","....owo....","....oxo....","....ooo...."],
+  bell: ["....oo....","...oddo...","..oaaaao..",".ocaaaabo.",".ocaaaabo.","ocaaaaaabo","ocaaaaaabo","obbbbbbbbo","oooooooooo","...oddo...","....oo...."],
+  compass: ["..oooooo..",".oaaaaaao.","oaWWWWWrao","oaWWWWrrao","oaWWkkWWao","oaWttWWWao","oattWWWWao",".oaaaaaao.","..oooooo.."],
+  helmet: ["...ooooo...","..ocaaaao..",".ocaaaaaao.",".ocaaaaaabo","ocaaaaaaabo","ocakkkkkabo","ocaaaaaaabo","obaaaaaaabo","oobbbbbbboo",".ooooooooo."],
+  ring: ["...oo...","..oddo..","..oooo..",".ocaabo.","oca..abo","oa....bo","oca..abo",".obaabo.","..oooo.."],
+  lantern: ["...oo...","..o..o..",".oooooo.",".ocaaabo","oyyyyyyo","oyyWWyyo","oyyWWyyo","oyyyyyyo",".obbbbbo",".oooooo."],
+  shoe: ["oooo..oooo","ocao..ocao","oado..oado","ocao..ocao","oaao..oaao","oaaaaaaaao",".obaaaabo.","..oobboo..","....oo...."],
+  anchor: ["...aaaa...","...a..a...","...aaaa...","....aa....","..aaaaaa..","....aa....","....aa....","a...aa...a","aa..aa..aa",".aaaaaaaa.","..bbbbbb.."],
+  hammer: [".ooooooooo.","ocaaaaaaabo","ocaaaaaaabo",".obbbbbbbo.","....owo....","....owo....","....owo....","....owo....","....oxo....","....ooo...."],
+  // ---- rare ----
+  sword: ["...o...","..oco..","..oao..","..oao..","..oao..","..oao..","..oao..",".ooaoo.","oddddbo","..odo..","..odo..","..ooo.."],
   chalice: ["oooooooo","ocaaaabo","ocaddabo","ocaaaabo",".ocaabo.","..obbo..","...oo...","...oao..","..oaabo.",".oooooo."],
+  trident: ["a...a...a","a...a...a","a...a...a","aa..a..aa",".aa.a.aa.","..aaaaa..","....a....","....a....","....a....","....a....","....b....","....b...."],
+  hourglass: ["oooooooo","oaaaaaao",".odddddo","..oddo..","...oo...","...oo...","..oddo..",".oddddo.","oaaaaaao","oooooooo"],
+  amulet: ["o.......o",".o.....o.","..o...o..","...o.o...","....o....","...ooo...","..ocabo..",".ocadabo.",".oadddao.",".ocadabo.","..obaao..","...ooo..."],
+  book: ["oooooooooo","ocaaaaaabo","ocaddddabo","ocaaaaaabo","ocadddaabo","ocaaaaaabo","obbbbbbbbo","oWWWWWWWWo","oooooooooo"],
+  mirror: [".ooooooo.","ocaaaaabo","oaWWWWWao","oaWcWWWao","oaWWWWWao","oaWWWWWao","oaWWWWWao","ocaaaaabo",".obbbbbo.","...owo...","...owo...","...oxo..."],
+  wheel: ["...ooooo...","..oaaaaao..",".oa..d..ao.","oa...d...ao","oa...d...ao","oadddodddao","oa...d...ao","oa...d...ao",".oa..d..ao.","..oaaaaao..","...ooooo..."],
+  bow: ["..oo.....",".oaa.....","oaa.o....","oa..o....","oa...o...","oa...o...","oa...o...","oa...o...","oa..o....","oaa.o....",".oaa.....","..oo....."],
+  spyglass: ["...oooooo...","ooocaaaabooo","ocaaddaaaabo","ooobaaaabooo","...oooooo..."],
+  candles: ["...y.y.y...","...W.W.W...","...W.W.W...","o..o.o.o..o","oo.oooooo.oo",".ooaaaaaaoo.","..oaaaaao..","....oao....","....oao....","...oaaao...","..ooooooo.."],
+  watch: ["...oo...","...oo...","..oooo..",".oaaaao.","oaWWWWao","oaWkWWao","oaWkkWao","oaWWWWao",".oaaaao.","..oooo.."],
+  // ---- epic ----
   egg: ["...ooo...","..ocaao..",".ocaaaabo",".ocaddabo","ocaaddabo","ocaaaaabo","ocadaaabo","ocaaaaabo",".obaaaabo","..obbbbo.","...oooo.."],
-  idol: ["..ooooo..",".ocaaaabo",".oaddaabo",".oaaaaabo",".oadddabo","..obbbbo.",".ooaaaaoo","ocaaaaabo","ocaddaabo","ocaaaaabo","obbbbbbbo","ooooooooo"]
+  orb: ["..oooooo..",".ocWWaaao.","ocWaaaaaao","oWaaaadaao","oaaaaaaaao","oaaaaaabbo",".obaaabbo.","..oooooo..","..oxxxxo..",".oxxxxxxo.","oooooooooo"],
+  hat: ["....oo.....","...oaao....","..ocaabo...","..oaayabo..",".ocaaaaabo.",".odddddddo.","ooooooooooo","obbbbbbbbbo","..ooooooo.."],
+  staff: ["..oo..",".oddo.",".oddo.","..oo..","..ow..","..ow..","..ow..","..ow..","..ow..","..ow..","..ox..","..oo.."],
+  potion: ["...ooo...","...owo...","..oWWWo..","..oWWWo..",".oWWWWWo.","oWaaaaaao","oadddddao","oadcdddao","oaddddaao",".obbbbbo.","..ooooo.."],
+  skull: ["..oooooo..",".oaaaaaao.","oaaaaaaaao","oakkaakkao","oakkaakkao","oaaakkaaao",".oaaaaaao.","..oakakao.","..oaaaaao.","...ooooo.."],
+  chest: ["..oooooooo..",".ocaaaaaabo.","ocaaaaaaaabo","oooooooooooo","owwwwddwwwwo","owxxxddxxxwo","owwwwwwwwwwo","owxxxxxxxxxo","oooooooooooo"],
+  cauldron: ["ooooooooooo","okgggggggko","oaaaaaaaaao","oaaaaaaaaabo","oaaaaaaaaabo",".oaaaaaaabo.","..obbbbbbo..","..o.....o...","..oo...oo..."],
+  crystals: ["....oo.....","...ocao....","...ocao.oo.","oo.ocabocao","ocaocabocabo","ocaabbbcaabo","obaabbbbaabo",".obbbbbbbbo.","..oooooooo.."],
+  rune: ["..oooo..",".ocaaao.","ocaaaabo","ocadaabo","ocaddabo","ocaadabo","ocaddabo","obaaaabo",".obbbbo.","..oooo.."],
+  quill: ["...oo...","..ocao..",".ocaabo.","ocaaabo.","ocaabo..","ocabo...","ocbo....","obo.....","ok......"],
+  mushroom: ["..ooooo..",".oaaaaao.","oaccaaaao","oaccaacao","oaaaaaccao","ooooooooo",".oWWWWWo.",".oWWWWWo.","..ooooo.."],
+  // ---- legendary ----
+  crown: ["o....oo....o","oo...oo...oo","oco.ocao.oco","ocaooaaoocao","ocaaaaaaaabo","ocaddaaddabo","ocaaaaaaaabo","obbbbbbbbbbo","oooooooooooo"],
+  idol: ["..ooooo..",".ocaaaabo",".oaddaabo",".oaaaaabo",".oadddabo","..obbbbo.",".ooaaaaoo","ocaaaaabo","ocaddaabo","ocaaaaabo","obbbbbbbo","ooooooooo"],
+  gem: ["..oooooo..",".occaaabo.","ocaadaaabo","oooooooooo",".ocaaaabo.","..ocadbo..","...obbo...","....oo...."],
+  trophy: ["oooooooooo","ocaaaaaabo","ocaadaaabo","oocaaaabo.","..ocaabo..","...obbo...","...oao...","..oaaao..",".obbbbbo.","oooooooooo"],
+  sun: ["..o..o..o..",".o..ooo..o.","...oaaao...","o.oaddaao.o","ooaadyyaaoo","o.oaddaao.o","...obaabo...",".o..ooo..o.","..o..o..o.."],
+  ankh: ["..oooo..",".oaaaao.","oa....ao","oa....ao","oa....ao",".oaaaao.","..oaao..","oooaaooo","oaaaaaao","oooaaooo","..oaao..","..oooo.."],
+  star: [".....o.....","....oco....","....oao....","ooooocaooooo","ocaaaaaaaabo",".ocaaaaaabo.","..ocaaaabo..","..oaaaaabo..",".ocaaobaabo.",".ocaoo.obao.","ooo.....ooo."],
+  pharaoh: ["..oooooo..",".oddaaddo.","oddaaaaddo","odaakaakdo","odaaaaaado","odaaddaado","odaaaaaado",".odaaaaado.",".oddaaddo.","..odaaddo..","...oddo...","...ooo..."],
+  apple: ["....wo...","...owg...","..ooooo..",".ocaaaabo","ocaaaaaabo","ocaaaaaabo","ocaaaaaabo","ocaaaaabbo",".obaaabbo.","..oobboo..","....oo..."],
+  eye: ["...ooooo...",".oo.aaa.oo.","o.aaWWWaa.o","oaaWkkkWaao",".o.aaWaa.o.","..oo.a.oo...","...ooooo..."],
+  rorb: ["...oo...","..oaao..","...oo...",".oooooo.","ocaaaabo","ocadaabo","ocaddabo","ocaaaabo",".obbbbo.","..oooo.."],
+  wings: ["o........o","oo......oo","oao....oao","oaao..oaao","oaaaooaaao","oaaaaaaaao",".obaaaaabo.","..obbbbbo.."]
 };
-const SHAPE_NAME = {vase:"Vase",bowl:"Bowl",mask:"Mask",coin:"Coin",scroll:"Scroll",crown:"Crown",sword:"Sword",gem:"Gem",key:"Key",chalice:"Chalice",egg:"Dino Egg",idol:"Idol"};
-const FLAVOR = {vase:"Once held something precious.",bowl:"Still smells faintly of soup.",mask:"It stares back at you.",coin:"Worth a fortune, to somebody.",scroll:"Written in a language nobody speaks.",crown:"Heavy is the head, and so on.",sword:"Surprisingly well balanced.",gem:"Glints even in the dark.",key:"Opens something. Probably.",chalice:"Raise it to a good day.",egg:"Do not put it in the oven.",idol:"Please do not move it."};
+const FLAVOR_T = [
+  ["Dug up from the dirt.","Humble, but it has a story.","Somebody once used this every day."],
+  ["Some shine left in it.","A fine find.","Made by skilled hands."],
+  ["Collectors would trade for this.","It hums very faintly.","Cool to the touch."],
+  ["It glows when nobody is looking.","Whispers belong to it.","Power sleeps inside."],
+  ["Museums are built around pieces like this.","Legends are told about it.","You can feel it watching you."]
+];
 const TIERS = [
-  {n:"COMMON",adj:"Clay",w:55,cost:40,bg:"#ead9b0",pal:{o:"#3b2a1e",a:"#c98a5a",b:"#9a6038",c:"#e8b88a",d:"#7a4a2a"}},
-  {n:"UNCOMMON",adj:"Bronze",w:25,cost:100,bg:"#c4ecd0",pal:{o:"#3b2a1e",a:"#d28b3c",b:"#9b5f22",c:"#f0b968",d:"#2fa88a"}},
-  {n:"RARE",adj:"Silver",w:12,cost:240,bg:"#bfe0ff",pal:{o:"#3b2a1e",a:"#b8c4d6",b:"#7f8fa8",c:"#f2f6fc",d:"#3b8fd9"}},
-  {n:"EPIC",adj:"Royal",w:6,cost:600,bg:"#e3ccff",pal:{o:"#3b2a1e",a:"#9a5bd6",b:"#6a3aa0",c:"#cf9bff",d:"#ff5c8a"}},
-  {n:"LEGENDARY",adj:"Golden",w:2,cost:1500,bg:"#ffe27a",pal:{o:"#3b2a1e",a:"#ffd23f",b:"#e09a10",c:"#fff3a8",d:"#ff5a3c"}}
+  {n:"COMMON",w:55,cost:40,bg:"#ead9b0",pal:{o:"#3b2a1e",a:"#c98a5a",b:"#9a6038",c:"#e8b88a",d:"#7a4a2a"}},
+  {n:"UNCOMMON",w:25,cost:100,bg:"#c4ecd0",pal:{o:"#3b2a1e",a:"#d28b3c",b:"#9b5f22",c:"#f0b968",d:"#2fa88a"}},
+  {n:"RARE",w:12,cost:240,bg:"#bfe0ff",pal:{o:"#3b2a1e",a:"#b8c4d6",b:"#7f8fa8",c:"#f2f6fc",d:"#3b8fd9"}},
+  {n:"EPIC",w:6,cost:600,bg:"#e3ccff",pal:{o:"#3b2a1e",a:"#9a5bd6",b:"#6a3aa0",c:"#cf9bff",d:"#ff5c8a"}},
+  {n:"LEGENDARY",w:2,cost:1500,bg:"#ffe27a",pal:{o:"#3b2a1e",a:"#ffd23f",b:"#e09a10",c:"#fff3a8",d:"#ff5a3c"}}
+];
+// every item is unique: [shape, name]
+const TIER_ITEMS = [
+  [["vase","Clay Vase"],["bowl","Old Bowl"],["coin","Worn Coin"],["scroll","Dusty Scroll"],["arrow","Stone Arrowhead"],["bone","Mystery Bone"],["torch","Burnt Torch"],["pickaxe","Rusty Pickaxe"],["mug","Chipped Mug"],["boot","Leather Boot"],["jar","Sealed Jar"],["comb","Bone Comb"]],
+  [["mask","Bronze Mask"],["key","Bronze Key"],["shield","Bronze Shield"],["axe","Battle Axe"],["bell","Temple Bell"],["compass","Old Compass"],["helmet","Soldier's Helm"],["ring","Signet Ring"],["lantern","Oil Lantern"],["shoe","Lucky Horseshoe"],["anchor","Ship Anchor"],["hammer","War Hammer"]],
+  [["sword","Silver Sword"],["chalice","Silver Chalice"],["trident","Sea Trident"],["hourglass","Sand Hourglass"],["amulet","Moon Amulet"],["book","Ancient Tome"],["mirror","Silver Mirror"],["wheel","Captain's Wheel"],["bow","Hunter's Bow"],["spyglass","Brass Spyglass"],["candles","Candelabra"],["watch","Pocket Watch"]],
+  [["egg","Dragon Egg"],["orb","Crystal Ball"],["hat","Wizard Hat"],["staff","Star Staff"],["potion","Strange Potion"],["skull","Crystal Skull"],["chest","Treasure Chest"],["cauldron","Witch's Cauldron"],["crystals","Amethyst Cluster"],["rune","Rune Stone"],["quill","Phoenix Quill"],["mushroom","Glow Mushroom"]],
+  [["crown","Golden Crown"],["idol","Golden Idol"],["gem","Giant Diamond"],["trophy","Golden Trophy"],["sun","Sun Disc"],["ankh","Golden Ankh"],["star","Fallen Star"],["pharaoh","Pharaoh's Mask"],["apple","Golden Apple"],["eye","Eye of Horus"],["rorb","Royal Orb"],["wings","Golden Wings"]]
 ];
 const ITEMS = [];
-TIERS.forEach((t, ti) => Object.keys(SHAPES).forEach(s => ITEMS.push({key: s + ":" + ti, shape: s, tier: ti, name: t.adj + " " + SHAPE_NAME[s]})));
+TIER_ITEMS.forEach((list, ti) => list.forEach(([s, name], i) => ITEMS.push({key: ti + ":" + s, shape: s, tier: ti, name, flavor: FLAVOR_T[ti][i % 3]})));
 const itemByKey = k => ITEMS.find(i => i.key === k);
-const itemSvg = (it, px) => spr(SHAPES[it.shape], TIERS[it.tier].pal, px);
+const itemSvg = (it, px) => spr(SHAPES[it.shape], Object.assign({}, UNI, TIERS[it.tier].pal), px);
 const CRATE = ["oooooooooo","owwwwwwwwo","owxxxxxxwo","oddddddddo","oddddddddo","owxwwwwxwo","owwwooowwo","owxwwwwxwo","owwwwwwwwo","oooooooooo"];
 const crateSvg = (tier, px) => spr(CRATE, {o:"#3b2a1e", w:"#b07a46", x:"#8a5a30", d: TIERS[tier].pal.d === "#2fa88a" ? "#2fa88a" : TIERS[tier].pal.d}, px);
 const ICONS = {
@@ -179,6 +246,23 @@ let S;
 function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
 S = load() || fresh();
 if (S.dig === undefined) S.dig = rollDig(S);
+(function migrate() {            // keeps your data when the item list changes
+  const isNew = k => itemByKey(k);
+  const used = new Set();
+  S.museum.forEach(m => {
+    if (isNew(m.key) && !used.has(m.key)) { used.add(m.key); return; }
+    const old = String(m.key).split(":"), tier = /^\d+$/.test(old[0]) ? +old[0] : +old[1];
+    let k = tier + ":" + (/^\d+$/.test(old[0]) ? old[1] : old[0]);
+    if (!isNew(k) || used.has(k)) { const f = ITEMS.find(i => i.tier === (tier || 0) && !used.has(i.key)) || ITEMS.find(i => !used.has(i.key)); k = f ? f.key : k; }
+    m.key = k; used.add(k);
+  });
+  if (S.dig && !itemByKey(S.dig.key)) {
+    const o = String(S.dig.key).split(":"), tier = /^\d+$/.test(o[0]) ? +o[0] : +o[1];
+    const pool = ITEMS.filter(i => i.tier === tier && !used.has(i.key));
+    if (pool.length) S.dig.key = pool[Math.floor(Math.random() * pool.length)].key; else S.dig = rollDig(S);
+  }
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+})();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast("Could not save!"); } };
 
 /* ---- the RNG: which crate shows up next ---- */
@@ -200,7 +284,7 @@ const dstr = d => d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getD
 const today = () => dstr(new Date());
 const addDays = (s, n) => { const [y,m,d] = s.split("-").map(Number); return dstr(new Date(y, m-1, d+n)); };
 const dow = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d).getDay(); };
-const nice = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"}); };
+const nice = s => { const [y,m,d] = s.split("-").map(Number); const o = {weekday:"short",month:"short",day:"numeric"}; if (y !== new Date().getFullYear()) o.year = "numeric"; return new Date(y,m-1,d).toLocaleDateString(undefined,o); };
 function dayLabel(s) { const t = today(); if (s === t) return "Today"; if (s === addDays(t,1)) return "Tomorrow"; if (s === addDays(t,-1)) return "Yesterday"; return nice(s); }
 
 /* ================= rules ================= */
@@ -350,10 +434,13 @@ function vToday() {
 function vUpcoming() {
   let h = "";
   const t0 = today();
-  for (let i = 1; i <= 14; i++) {
-    const date = addDays(t0, i);
+  const dates = [];
+  for (let i = 1; i <= 14; i++) dates.push(addDays(t0, i));
+  const last = dates[dates.length - 1];
+  [...new Set(S.tasks.filter(t => t.repeat === "once" && !isDoneOnce(t) && t.due > last).map(t => t.due))].sort().forEach(d => dates.push(d));
+  for (const date of dates) {
     const items = S.tasks.filter(t => dueOn(t, date));
-    h += `<h2>${dayLabel(date).toUpperCase()}${i>1?"":""} <button class="rs" data-act="newon" data-date="${date}">+ Add</button></h2>`;
+    h += `<h2>${dayLabel(date).toUpperCase()} <button class="rs" data-act="newon" data-date="${date}">+ Add</button></h2>`;
     h += items.length ? `<div class="panel">${items.map(t => taskRow(t, {date, off:true})).join("")}</div>` : `<div class="sub" style="padding:0 2px">Nothing planned</div>`;
   }
   return h;
@@ -401,12 +488,15 @@ function taskSheet(t, date) {
     <label>WHAT TO DO</label><input id="f-name" maxlength="80" placeholder="e.g. Study 1 hour" value="${esc(draft.name)}" autocomplete="off">
     <label>HOW BIG? (XP YOU EARN)</label>
     <div class="seg" id="f-size"><button data-size="S">SMALL 10</button><button data-size="M">MEDIUM 20</button><button data-size="L">BIG 40</button></div>
-    <label>WHEN</label>
+    <button class="pill" id="f-whenbtn" data-act="togglewhen" style="margin-top:14px"></button>
+    <div id="f-whenbox" style="display:none">
     <div class="seg" id="f-when"><button data-when="today">TODAY</button><button data-when="tomorrow">TOMORROW</button><button data-when="date">PICK DATE</button><button data-when="daily">EVERY DAY</button><button data-when="days">SOME DAYS</button></div>
     <input type="date" id="f-date" style="margin-top:8px">
     <div class="days" id="f-days">${DAYN.map((n,i)=>`<button data-day="${i}">${n}</button>`).join("")}</div>
+    </div>
     <div style="margin-top:20px"><button class="btn" data-act="savetask">${isNew?"ADD TASK":"SAVE"}</button><button class="btn alt" data-act="close">CANCEL</button>${isNew?"":'<button class="btn bad" data-act="deltask">DELETE</button>'}</div>`);
   paintDraft();
+  if (draft.when !== "today") m.querySelector("#f-whenbox").style.display = "block";
   const nm = m.querySelector("#f-name");
   nm.addEventListener("input", () => draft.name = nm.value);
   nm.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveTask(t); } });
@@ -418,13 +508,16 @@ function taskSheet(t, date) {
     else if (dd) { const n = +dd.dataset.day; draft.days = draft.days.includes(n) ? draft.days.filter(x => x !== n) : [...draft.days, n]; paintDraft(); }
     else if (a) {
       if (a.dataset.act === "close") closeModal();
+      else if (a.dataset.act === "togglewhen") { const bx = m.querySelector("#f-whenbox"); bx.style.display = bx.style.display === "none" ? "block" : "none"; }
       else if (a.dataset.act === "savetask") saveTask(t);
       else if (a.dataset.act === "deltask" && confirm("Delete this task? XP you already earned is kept.")) { S.tasks = S.tasks.filter(x => x.id !== t.id); save(); closeModal(); render(); }
     }
   });
   if (isNew) setTimeout(() => nm.focus(), 50);
 }
+const WHEN_TXT = {today:"TODAY", tomorrow:"TOMORROW", date:"PICK DATE", daily:"EVERY DAY", days:"SOME DAYS"};
 function paintDraft() {
+  document.getElementById("f-whenbtn").textContent = "WHEN: " + (draft.when === "date" && draft.date ? nice(draft.date).toUpperCase() : WHEN_TXT[draft.when]) + "  ▾";
   document.querySelectorAll("#f-size button").forEach(b => b.classList.toggle("on", b.dataset.size === draft.size));
   document.querySelectorAll("#f-when button").forEach(b => b.classList.toggle("on", b.dataset.when === draft.when));
   const fd = document.getElementById("f-date"); fd.style.display = draft.when === "date" ? "block" : "none"; fd.value = draft.date;
@@ -479,7 +572,7 @@ function itemSheet(key) {
   const it = itemByKey(key), t = TIERS[it.tier], f = S.museum.find(m => m.key === key);
   const m = modal(`<div class="reveal"><div class="cell" style="--tb:${t.bg};width:150px;height:150px;margin:0 auto">${itemSvg(it, 11)}</div>
     <h3 style="margin-top:14px">${esc(it.name)}</h3><span class="rar" style="--tb:${t.bg}">${t.n}</span>
-    <p class="note-t">${esc(FLAVOR[it.shape])}</p><p class="note-t">Found ${new Date(f.ts).toLocaleDateString()}</p>
+    <p class="note-t">${esc(it.flavor)}</p><p class="note-t">Found ${new Date(f.ts).toLocaleDateString()}</p>
     <button class="btn alt full" data-act="close">CLOSE</button></div>`);
   m.addEventListener("click", e => { if (e.target.closest('[data-act="close"]')) closeModal(); });
 }
@@ -502,7 +595,7 @@ function unveilSheet() {
     art.classList.remove("shake");
     art.innerHTML = `<div class="cell glow boom" style="--tb:${t.bg};width:170px;height:170px">${itemSvg(it, 12)}</div>`;
     m.querySelector("#rv-h").textContent = it.name.toUpperCase();
-    m.querySelector("#rv-x").innerHTML = `<span class="rar" style="--tb:${t.bg}">NEW! ${t.n}</span><p class="note-t">${esc(FLAVOR[it.shape])}</p><button class="btn full" data-act="close">TO THE MUSEUM!</button>`;
+    m.querySelector("#rv-x").innerHTML = `<span class="rar" style="--tb:${t.bg}">NEW! ${t.n}</span><p class="note-t">${esc(it.flavor)}</p><button class="btn full" data-act="close">TO THE MUSEUM!</button>`;
   });
 }
 
