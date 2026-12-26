@@ -455,7 +455,8 @@ function vUpcoming() {
   for (let i = 1; i <= 14; i++) dates.push(addDays(t0, i));
   const last = dates[dates.length - 1];
   const far = new Set(S.tasks.filter(t => t.repeat === "once" && !isDoneOnce(t) && t.due > last).map(t => t.due));
-  S.tasks.filter(t => t.repeat === "interval").forEach(t => { for (let i = 15; i <= 4000; i++) { const d = addDays(t0, i); if (dueOn(t, d)) { far.add(d); break; } } });
+  // repeating tasks: only their next date, and only if it is within about 6 months
+  S.tasks.filter(t => t.repeat === "interval").forEach(t => { for (let i = 15; i <= 183; i++) { const d = addDays(t0, i); if (dueOn(t, d)) { far.add(d); break; } } });
   [...far].sort().forEach(d => dates.push(d));
   for (const date of dates) {
     const items = S.tasks.filter(t => dueOn(t, date));
